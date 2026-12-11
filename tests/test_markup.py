@@ -56,6 +56,23 @@ def test_escape_backslash_end():
     assert escaped_text.spans == [Span(0, 3, "red")]
 
 
+def test_escape_backslash_runs_before_tag():
+    """Trailing backslash runs of any length must survive escape() + tag.
+
+    https://github.com/Textualize/rich/issues/4281
+    """
+    for n in range(1, 9):
+        raw = "foo" + ("\\" * n)
+        markup = escape(raw) + "[bold]hi[/bold]"
+        result = render(markup)
+        assert result.plain == raw + "hi", f"n={n}: {result.plain!r} != {(raw + 'hi')!r}"
+
+    # An odd run must not escape the following tag.
+    result = render(escape("foo\\\\\\") + "[bold]hi[/bold]")
+    assert result.plain == "foo\\\\\\hi"
+    assert result.spans, "the tag should still apply after an odd backslash run"
+
+
 def test_render_escape():
     console = Console(width=80, color_system=None)
     console.begin_capture()

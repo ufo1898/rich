@@ -64,8 +64,14 @@ def escape(
         return f"{backslashes}{backslashes}\\{text}"
 
     markup = _escape(escape_backslashes, markup)
-    if markup.endswith("\\") and not markup.endswith("\\\\"):
-        return markup + "\\"
+    if markup.endswith("\\"):
+        # _parse() reduces a run of n backslashes to n // 2 literal backslashes,
+        # using n % 2 to decide whether the next tag is escaped. To round-trip a
+        # trailing run of n backslashes we therefore need 2n of them in the markup,
+        # so add n. Handling only n == 1 silently halved even runs and made odd runs
+        # escape the following tag.
+        trailing = len(markup) - len(markup.rstrip("\\"))
+        return markup + "\\" * trailing
 
     return markup
 
